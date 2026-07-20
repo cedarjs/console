@@ -1,4 +1,3 @@
-import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import repl from 'node:repl'
@@ -8,16 +7,7 @@ import { registerApiSideBabelHook } from '@cedarjs/babel-config'
 import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from '@cedarjs/project-config'
 
-interface REPLServerWithHistory extends REPLServer {
-  history: string[]
-  lines: string[]
-}
-
-function isREPLServerWithHistory(
-  replServer: REPLServer,
-): replServer is REPLServerWithHistory {
-  return 'history' in replServer && 'lines' in replServer
-}
+import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
 
 function loadPrismaClient(
   dbPath: string,
@@ -30,29 +20,6 @@ function loadPrismaClient(
   // workaround for Prisma issue: https://github.com/prisma/prisma/issues/18292
   db[Symbol.for('nodejs.util.inspect.custom')] = () => 'PrismaClient'
   replContext.db = db
-}
-
-function persistConsoleHistory(r: REPLServer, consoleHistoryFile: string) {
-  const lines = isREPLServerWithHistory(r) ? r.lines : []
-  fs.appendFileSync(
-    consoleHistoryFile,
-    lines.filter((line: string) => line.trim()).join('\n') + '\n',
-    'utf8',
-  )
-}
-
-async function loadConsoleHistory(r: REPLServer, consoleHistoryFile: string) {
-  try {
-    const history = await fs.promises.readFile(consoleHistoryFile, 'utf8')
-    if (isREPLServerWithHistory(r)) {
-      history
-        .split('\n')
-        .reverse()
-        .map((line) => r.history.push(line))
-    }
-  } catch {
-    // We can ignore this -- it just means the user doesn't have any history yet
-  }
 }
 
 export function handler(_options?: Record<string, unknown>) {

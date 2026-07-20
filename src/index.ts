@@ -13,11 +13,16 @@ interface REPLServerWithHistory extends REPLServer {
   lines: string[]
 }
 
-function isREPLServerWithHistory(replServer: REPLServer): replServer is REPLServerWithHistory {
+function isREPLServerWithHistory(
+  replServer: REPLServer,
+): replServer is REPLServerWithHistory {
   return 'history' in replServer && 'lines' in replServer
 }
 
-function loadPrismaClient(dbPath: string, replContext: Record<string, unknown>) {
+function loadPrismaClient(
+  dbPath: string,
+  replContext: Record<string, unknown>,
+) {
   const createdRequire = createRequire(import.meta.url)
   // This module comes from the user project and is untyped here; we only need
   // an indexable object to attach Prisma's inspect symbol for REPL display.

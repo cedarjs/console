@@ -2,29 +2,34 @@
   "name": "@cedarjs/console",
   "version": "1.0.0",
   "description": "Interactive Cedar shell",
-  "type": "module",
   "bin": {
     "cedar-console": "./src/cli.ts"
   },
+  "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
-  "engines": {
-    "node": ">=24.0.0"
+  "scripts": {
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "@cedarjs/babel-config": ">=5.0.0",
     "@cedarjs/cli-helpers": ">=5.0.0",
     "@cedarjs/project-config": ">=5.0.0"
   },
+  "devDependencies": {
+    "@types/node": "^24",
+    "oxfmt": "0.59.0",
+    "typescript": "7.0.2"
+  },
   "peerDependencies": {
     "@cedarjs/babel-config": ">=5.0.0",
     "@cedarjs/cli-helpers": ">=5.0.0",
     "@cedarjs/project-config": ">=5.0.0"
   },
-  "packageManager": "yarn@4.17.1",
-  "devDependencies": {
-    "@types/node": "^24",
-    "typescript": "7.0.2"
-  }
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "yarn@4.17.1"
 }

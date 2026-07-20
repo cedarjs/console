@@ -1,6 +1,5 @@
-#!/usr/bin/env node --experimental-strip-types
+#!/usr/bin/env node
 
 import { handler } from './index.ts'
 
 await handler()
-

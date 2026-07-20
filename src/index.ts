@@ -5,6 +5,7 @@ import repl from "node:repl";
 import type { REPLEval, REPLServer } from "node:repl";
 
 import { registerApiSideBabelHook } from "@cedarjs/babel-config";
+import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from "@cedarjs/project-config";
 
 interface REPLServerWithHistory extends REPLServer {
@@ -55,6 +56,7 @@ async function loadConsoleHistory(r: REPLServer, consoleHistoryFile: string) {
 }
 
 export function handler(_options?: Record<string, unknown>) {
+  loadEnvFiles()
   const paths = getPaths();
   const consoleHistoryFile = path.join(paths.generated.base, "console_history");
 

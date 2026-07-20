@@ -13,8 +13,14 @@
     "node": ">=24.0.0"
   },
   "dependencies": {
-    "@cedarjs/babel-config": "*",
-    "@cedarjs/project-config": "*"
+    "@cedarjs/babel-config": ">=5.0.0",
+    "@cedarjs/cli-helpers": ">=5.0.0",
+    "@cedarjs/project-config": ">=5.0.0"
+  },
+  "peerDependencies": {
+    "@cedarjs/babel-config": ">=5.0.0",
+    "@cedarjs/cli-helpers": ">=5.0.0",
+    "@cedarjs/project-config": ">=5.0.0"
   },
   "packageManager": "yarn@4.17.1",
   "devDependencies": {

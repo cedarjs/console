@@ -1332,7 +1332,7 @@ __metadata:
     "@cedarjs/cli-helpers": ">=5.0.0"
     "@cedarjs/project-config": ">=5.0.0"
   bin:
-    cedar-console: ./src/cli.ts
+    cedar-console: ./dist/cli.js
   languageName: unknown
   linkType: soft
 

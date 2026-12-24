@@ -1,13 +1,14 @@
+import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import repl from 'node:repl'
 import type { REPLEval, REPLServer } from 'node:repl'
 
 import { registerApiSideBabelHook } from '@cedarjs/babel-config'
-import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from '@cedarjs/project-config'
 
 import { registerApiImports } from './apiImports.ts'
+import { loadEnvFiles } from './env.ts'
 import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
 import { registerTypeScriptImports } from './typescriptImports.ts'
 
@@ -25,15 +26,27 @@ function loadPrismaClient(
 }
 
 export function handler(_options?: Record<string, unknown>) {
-  loadEnvFiles()
   const paths = getPaths()
+  loadEnvFiles(paths.base)
   const consoleHistoryFile = path.join(paths.generated.base, 'console_history')
 
   registerTypeScriptImports()
   registerApiImports(paths.api.src)
 
+  // pnpm puts Cedar's Babel plugins here, instead of in the app's node_modules
+  const pnpmPath = path.join(paths.base, 'node_modules', '.pnpm')
+
+  // These are passed on to @babel/register, but aren't in Cedar's types
+  const babelRegisterOptions = {
+    // Babel looks for its plugins from here
+    cwd: fs.existsSync(pnpmPath) ? pnpmPath : paths.base,
+    root: paths.base,
+    ignore: [/[\\/]node_modules[\\/]/],
+  }
+
   // Transpile on the fly
   registerApiSideBabelHook({
+    ...babelRegisterOptions,
     plugins: [
       [
         'babel-plugin-module-resolver',

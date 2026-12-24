@@ -22,9 +22,8 @@
     "prepack": "yarn build"
   },
   "dependencies": {
-    "@cedarjs/babel-config": ">=5.0.0",
-    "@cedarjs/cli-helpers": ">=5.0.0",
-    "@cedarjs/project-config": ">=5.0.0"
+    "@cedarjs/babel-config": ">=5.0.0 <8.0.0",
+    "@cedarjs/project-config": ">=5.0.0 <8.0.0"
   },
   "devDependencies": {
     "@types/node": "^24",
@@ -32,9 +31,8 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
-    "@cedarjs/babel-config": ">=5.0.0",
-    "@cedarjs/cli-helpers": ">=5.0.0",
-    "@cedarjs/project-config": ">=5.0.0"
+    "@cedarjs/babel-config": ">=5.0.0 <8.0.0",
+    "@cedarjs/project-config": ">=5.0.0 <8.0.0"
   },
   "engines": {
     "node": ">=24.0.0"

@@ -38,9 +38,9 @@ You can also import your services and lib files. Include the file extension:
 
 ## Version compatibility
 
-| `@cedarjs/console` | Cedar    |
-| ------------------ | -------- |
-| 1.x                | >= 5.0.0 |
+| `@cedarjs/console` | Cedar         |
+| ------------------ | ------------- |
+| 1.x                | 5.x, 6.x, 7.x |
 
 ## Background
 

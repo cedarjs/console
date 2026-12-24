@@ -22,9 +22,10 @@
     "prepack": "yarn build"
   },
   "dependencies": {
-    "@cedarjs/babel-config": ">=5.0.0",
     "@cedarjs/cli-helpers": ">=5.0.0",
-    "@cedarjs/project-config": ">=5.0.0"
+    "@cedarjs/project-config": ">=5.0.0",
+    "esbuild": "^0.28.2",
+    "tsconfig-paths": "^4.2.0"
   },
   "devDependencies": {
     "@types/node": "^24",
@@ -32,7 +33,6 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
-    "@cedarjs/babel-config": ">=5.0.0",
     "@cedarjs/cli-helpers": ">=5.0.0",
     "@cedarjs/project-config": ">=5.0.0"
   },

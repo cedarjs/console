@@ -25,13 +25,16 @@ The Prisma client is available as `db` in the REPL:
 > await db.post.count()
 ```
 
-You can also load your services and lib files. Use `require`, because `import`
-doesn't support `src/` imports in the files it loads:
+You can also import your services and lib files:
 
 ```js
-> const { users } = require('./api/src/services/users/users')
+> const { users } = await import('src/services/users/users')
 > await users()
 ```
+
+TypeScript, JSX, `src/` imports and Cedar's other import features work in the
+files you import. They're transpiled with esbuild, so a custom
+`api/babel.config.js` isn't used.
 
 ## Requirements
 

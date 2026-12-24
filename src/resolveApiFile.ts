@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx']
+// The same order as in Cedar's dev server and builds
+const EXTENSIONS = ['.js', '.tsx', '.ts', '.jsx', '.mjs', '.mts', '.cjs']
 
 /**
  * Finds the file that an import of `importPath` refers to in a Cedar app:

@@ -158,7 +158,9 @@ function transpile(filePath: string, jobsDir: string) {
  * Adds the `name` and `path` that job workers use to find a job to the job
  * definitions in a file.
  *
- * The code comes from Oxc, so its formatting is always the same.
+ * The code comes from Oxc, so its formatting is always the same. Declarations
+ * start at the beginning of a line, which is how they differ from code in
+ * strings.
  */
 function addJobPaths(code: string, filePath: string, jobsDir: string) {
   const jobPath = path
@@ -167,7 +169,7 @@ function addJobPaths(code: string, filePath: string, jobsDir: string) {
     .replace(/\.\w+$/, '')
 
   return code.replace(
-    /\b(\w+) = [\w$.]+\.createJob\(\{/g,
+    /^(?:export )?(?:const|let|var) ([\w$]+) = [\w$.]+\.createJob\(\{/gm,
     (match, name) =>
       `${match} name: ${JSON.stringify(name)}, path: ${JSON.stringify(jobPath)},`,
   )
@@ -194,7 +196,8 @@ function createGlobModule(glob: string) {
       .replace(/\.(js|ts)$/, '')
       .replace(/[^a-zA-Z0-9]/g, '_')
 
-    return `${key}: m${i}`
+    // The key can start with a digit, so it has to be quoted
+    return `${JSON.stringify(key)}: m${i}`
   })
 
   return `${imports.join('\n')}\nexport default { ${properties.join(', ')} }`

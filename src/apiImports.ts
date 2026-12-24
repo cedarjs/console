@@ -52,11 +52,7 @@ export function registerApiImports(paths: ApiPaths) {
         return nextResolve(specifier, context)
       }
 
-      const importPath = /^\.{1,2}(\/|$)/.test(specifier)
-        ? path.resolve(path.dirname(parentPath), specifier)
-        : specifier.startsWith('src/')
-          ? path.join(paths.api.base, specifier)
-          : (toFilePath(specifier) ?? specifier)
+      const importPath = getImportPath(specifier, parentPath, paths)
 
       if (importPath.includes('**') && path.isAbsolute(importPath)) {
         return {
@@ -113,6 +109,24 @@ function toFilePath(urlOrPath: string | undefined) {
   }
 
   return urlOrPath && path.isAbsolute(urlOrPath) ? urlOrPath : undefined
+}
+
+/** Turns everything but package names into absolute paths */
+function getImportPath(specifier: string, parentPath: string, paths: ApiPaths) {
+  if (/^\.{1,2}(\/|$)/.test(specifier)) {
+    return path.resolve(path.dirname(parentPath), specifier)
+  }
+
+  if (specifier.startsWith('src/')) {
+    return path.join(paths.api.base, specifier)
+  }
+
+  // Yarn and npm link the api workspace in `node_modules`, but pnpm doesn't
+  if (specifier.startsWith('api/')) {
+    return path.join(paths.base, specifier)
+  }
+
+  return toFilePath(specifier) ?? specifier
 }
 
 function getFormat(url: string): Format {

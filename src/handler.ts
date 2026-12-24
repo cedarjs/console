@@ -7,6 +7,7 @@ import { registerApiSideBabelHook } from '@cedarjs/babel-config'
 import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from '@cedarjs/project-config'
 
+import { registerApiImports } from './apiImports.ts'
 import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
 import { registerTypeScriptImports } from './typescriptImports.ts'
 
@@ -29,6 +30,7 @@ export function handler(_options?: Record<string, unknown>) {
   const consoleHistoryFile = path.join(paths.generated.base, 'console_history')
 
   registerTypeScriptImports()
+  registerApiImports(paths.api.src)
 
   // Transpile on the fly
   registerApiSideBabelHook({

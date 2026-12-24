@@ -33,18 +33,20 @@ You can also import your services and lib files:
 ```
 
 TypeScript, JSX, `src/` imports and Cedar's other import features work in the
-files you import. They're transpiled with esbuild, so a custom
-`api/babel.config.js` isn't used.
+files you import. A custom `api/babel.config.js` isn't used.
 
 ## Requirements
 
 - A Cedar project (must be run from the project root)
+- The project must use ESM, with `"type": "module"` in `api/package.json`. Use
+  `@cedarjs/console@1` for CommonJS projects.
 
 ## Version compatibility
 
-| `@cedarjs/console` | Cedar    |
-| ------------------ | -------- |
-| 1.x                | >= 5.0.0 |
+| `@cedarjs/console` | Cedar                   |
+| ------------------ | ----------------------- |
+| 2.x                | >= 5.0.0, ESM apps only |
+| 1.x                | 5.x, 6.x, 7.x           |
 
 ## Background
 

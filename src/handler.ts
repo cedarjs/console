@@ -1,13 +1,14 @@
+import fs from 'node:fs'
 import { setSourceMapsSupport } from 'node:module'
 import path from 'node:path'
 import repl from 'node:repl'
 import type { REPLEval, REPLServer } from 'node:repl'
 import { pathToFileURL } from 'node:url'
 
-import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from '@cedarjs/project-config'
 
 import { registerApiImports } from './apiImports.ts'
+import { loadEnvFiles } from './env.ts'
 import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
 import { resolveApiFile } from './resolveApiFile.ts'
 
@@ -28,9 +29,24 @@ async function loadPrismaClient(libPath: string) {
   return db
 }
 
+function assertEsmApp(apiBase: string) {
+  const packageJson: { type?: string } = JSON.parse(
+    fs.readFileSync(path.join(apiBase, 'package.json'), 'utf-8'),
+  )
+
+  if (packageJson.type !== 'module') {
+    throw new Error(
+      'This version of @cedarjs/console only supports ESM apps, with ' +
+        '`"type": "module"` in api/package.json. Use @cedarjs/console@1 for ' +
+        'CommonJS apps.',
+    )
+  }
+}
+
 export async function handler(_options?: Record<string, unknown>) {
-  loadEnvFiles()
   const paths = getPaths()
+  assertEsmApp(paths.api.base)
+  loadEnvFiles(paths.base)
   const consoleHistoryFile = path.join(paths.generated.base, 'console_history')
 
   registerApiImports(paths)

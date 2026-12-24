@@ -22,9 +22,8 @@
     "prepack": "yarn build"
   },
   "dependencies": {
-    "@cedarjs/cli-helpers": ">=5.0.0",
     "@cedarjs/project-config": ">=5.0.0",
-    "esbuild": "^0.28.2",
+    "oxc-transform": "^0.164.0",
     "tsconfig-paths": "^4.2.0"
   },
   "devDependencies": {
@@ -33,7 +32,6 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
-    "@cedarjs/cli-helpers": ">=5.0.0",
     "@cedarjs/project-config": ">=5.0.0"
   },
   "engines": {

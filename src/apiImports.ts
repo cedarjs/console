@@ -1,15 +1,12 @@
 import fs from 'node:fs'
-import { findPackageJSON, registerHooks } from 'node:module'
+import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { transformSync } from 'esbuild'
-import type { Loader } from 'esbuild'
+import { transformSync } from 'oxc-transform'
 import tsconfigPaths from 'tsconfig-paths'
 
 import { resolveApiFile } from './resolveApiFile.ts'
-
-type Format = 'module' | 'commonjs'
 
 interface ApiPaths {
   /** The app's root directory */
@@ -31,8 +28,9 @@ const GLOB_PROTOCOL = 'cedar-glob:'
 export function registerApiImports(paths: ApiPaths) {
   // Node uses real paths in the URLs of the files it loads
   const appDirs = [paths.base, fs.realpathSync(paths.base)]
+  const apiDir = fs.realpathSync(paths.api.base)
   const jobsDir = path.join(
-    fs.realpathSync(paths.api.base),
+    apiDir,
     path.relative(paths.api.base, paths.api.jobs),
   )
   const matchTsconfigPath = createTsconfigPathMatcher(paths.api.base)
@@ -88,15 +86,17 @@ export function registerApiImports(paths: ApiPaths) {
 
       const filePath = toFilePath(url)
 
-      if (!filePath || !isAppFile(filePath) || !/\.[jt]sx?$/.test(filePath)) {
+      if (
+        !filePath?.startsWith(apiDir + path.sep) ||
+        !isAppFile(filePath) ||
+        !/\.[jt]sx?$/.test(filePath)
+      ) {
         return nextLoad(url, context)
       }
 
-      const format = getFormat(url)
-
       return {
-        format,
-        source: transpile(filePath, format, jobsDir),
+        format: 'module',
+        source: transpile(filePath, jobsDir),
         shortCircuit: true,
       }
     },
@@ -129,65 +129,36 @@ function getImportPath(specifier: string, parentPath: string, paths: ApiPaths) {
   return toFilePath(specifier) ?? specifier
 }
 
-function getFormat(url: string): Format {
-  const packageJsonPath = findPackageJSON(url)
-  const packageJson: { type?: string } = packageJsonPath
-    ? JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'))
-    : {}
+function transpile(filePath: string, jobsDir: string) {
+  const { code, map, errors } = transformSync(
+    filePath,
+    fs.readFileSync(filePath, 'utf-8'),
+    {
+      // Imports these in files that use them without declaring or importing them
+      inject: { gql: 'graphql-tag', context: ['@cedarjs/context', 'context'] },
+      sourcemap: true,
+    },
+  )
 
-  return packageJson.type === 'module' ? 'module' : 'commonjs'
-}
-
-function transpile(filePath: string, format: Format, jobsDir: string) {
-  const extension = path.extname(filePath)
-  const loaders: Record<string, Loader> = { '.ts': 'ts', '.tsx': 'tsx' }
-
-  const { code } = transformSync(fs.readFileSync(filePath, 'utf-8'), {
-    loader: loaders[extension] ?? 'jsx',
-    format: format === 'module' ? 'esm' : 'cjs',
-    // Makes Node see the named exports of CommonJS modules
-    platform: 'node',
-    target: 'node24',
-    jsx: 'automatic',
-    sourcefile: filePath,
-    sourcemap: 'inline',
-    // esbuild only replaces names that the file doesn't declare or import
-    define: { gql: '__cedarGql', context: '__cedarContext' },
-  })
-
-  return autoImports(code, format) + addJobPaths(code, filePath, jobsDir)
-}
-
-/**
- * Imports `gql` and `context` in files that use them without importing them.
- *
- * Doesn't add any lines, to not change the line numbers of the code.
- */
-function autoImports(code: string, format: Format) {
-  let imports = ''
-
-  if (code.includes('__cedarGql')) {
-    imports +=
-      format === 'module'
-        ? `import __cedarGql from 'graphql-tag';`
-        : `const { gql: __cedarGql } = require('graphql-tag');`
+  if (errors.length > 0) {
+    throw new SyntaxError(
+      errors.map((error) => error.codeframe ?? error.message).join('\n'),
+    )
   }
 
-  if (code.includes('__cedarContext')) {
-    imports +=
-      format === 'module'
-        ? `import { context as __cedarContext } from '@cedarjs/context';`
-        : `const { context: __cedarContext } = require('@cedarjs/context');`
-  }
+  const sourceMap = Buffer.from(JSON.stringify(map)).toString('base64')
 
-  return imports
+  return (
+    addJobPaths(code, filePath, jobsDir) +
+    `\n//# sourceMappingURL=data:application/json;base64,${sourceMap}`
+  )
 }
 
 /**
  * Adds the `name` and `path` that job workers use to find a job to the job
  * definitions in a file.
  *
- * The code comes from esbuild, so its formatting is always the same.
+ * The code comes from Oxc, so its formatting is always the same.
  */
 function addJobPaths(code: string, filePath: string, jobsDir: string) {
   const jobPath = path

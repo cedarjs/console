@@ -8,6 +8,7 @@ import { loadEnvFiles } from '@cedarjs/cli-helpers'
 import { getPaths } from '@cedarjs/project-config'
 
 import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
+import { registerTypeScriptImports } from './typescriptImports.ts'
 
 function loadPrismaClient(
   dbPath: string,
@@ -26,6 +27,8 @@ export function handler(_options?: Record<string, unknown>) {
   loadEnvFiles()
   const paths = getPaths()
   const consoleHistoryFile = path.join(paths.generated.base, 'console_history')
+
+  registerTypeScriptImports()
 
   // Transpile on the fly
   registerApiSideBabelHook({

@@ -25,10 +25,11 @@ The Prisma client is available as `db` in the REPL:
 > await db.post.count()
 ```
 
-You can also import your services and lib files:
+You can also load your services and lib files. Use `require`, because `import`
+doesn't support `src/` imports in the files it loads:
 
 ```js
-> const { users } = await import('./api/src/services/users/users.js')
+> const { users } = require('./api/src/services/users/users')
 > await users()
 ```
 

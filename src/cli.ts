@@ -1,5 +1,5 @@
 #!/usr/bin/env node
 
-import { handler } from './index.ts'
+import { handler } from './handler.ts'
 
 await handler()

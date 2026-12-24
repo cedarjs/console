@@ -4,22 +4,21 @@
   "description": "Interactive Cedar shell",
   "license": "MIT",
   "bin": {
-    "cedar-console": "./dist/cli.js"
+    "cedar-console": "./src/cli.ts"
   },
   "files": [
-    "dist"
+    "src",
+    "!src/**/*.test.ts"
   ],
   "type": "module",
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.build.json",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test",
-    "prepack": "yarn build"
+    "test": "node --test"
   },
   "dependencies": {
     "@cedarjs/babel-config": ">=5.0.0",

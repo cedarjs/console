@@ -40,6 +40,9 @@ export function handler(_options?: Record<string, unknown>) {
         {
           alias: {
             src: paths.api.src,
+            // Yarn and npm link the api workspace in `node_modules`, but pnpm
+            // doesn't
+            api: paths.api.base,
           },
         },
         'rwjs-console-module-resolver',

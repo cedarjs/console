@@ -25,11 +25,10 @@ The Prisma client is available as `db` in the REPL:
 > await db.post.count()
 ```
 
-You can also load your services and lib files. Use `require`, because `import`
-doesn't support `src/` imports in the files it loads:
+You can also import your services and lib files. Include the file extension:
 
 ```js
-> const { users } = require('./api/src/services/users/users')
+> const { users } = await import('./api/src/services/users/users.js')
 > await users()
 ```
 
@@ -39,9 +38,9 @@ doesn't support `src/` imports in the files it loads:
 
 ## Version compatibility
 
-| `@cedarjs/console` | Cedar    |
-| ------------------ | -------- |
-| 1.x                | >= 5.0.0 |
+| `@cedarjs/console` | Cedar         |
+| ------------------ | ------------- |
+| 1.x                | 5.x, 6.x, 7.x |
 
 ## Background
 

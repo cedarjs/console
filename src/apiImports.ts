@@ -2,13 +2,17 @@ import fs from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { types } from 'node:util'
 
 /**
  * Makes `import()` load the app's api files with `require`.
  *
- * Babel only transpiles files that are loaded with `require`. Going through it
- * also means that `import()` and `require` share module instances, so services
- * use the same `db` as the console.
+ * The app's files can use TypeScript, the `src/` alias and other things that
+ * Node can't load on its own. The console uses Babel to transpile them, and
+ * Babel's hook only runs for files that are loaded with `require`.
+ *
+ * Going through `require` also means that `import()` and `require` share module
+ * instances, so services use the same `db` as the console.
  */
 export function registerApiImports(apiSrcPath: string) {
   const require = createRequire(import.meta.url)
@@ -31,8 +35,12 @@ export function registerApiImports(apiSrcPath: string) {
         return nextLoad(url, context)
       }
 
-      const names = Object.keys(require(filePath)).filter(
-        (name) => name !== '__esModule',
+      const apiModule = require(filePath)
+      // Like in Node, the default export of a CommonJS file is `module.exports`
+      const isCommonJs =
+        !apiModule.__esModule && !types.isModuleNamespaceObject(apiModule)
+      const names = Object.keys(apiModule).filter(
+        (name) => name !== '__esModule' && !(isCommonJs && name === 'default'),
       )
 
       return {
@@ -46,6 +54,7 @@ export function registerApiImports(apiSrcPath: string) {
               `const e${i} = exports[${JSON.stringify(name)}]\n` +
               `export { e${i} as ${JSON.stringify(name)} }`,
           ),
+          isCommonJs ? 'export default exports' : '',
         ].join('\n'),
       }
     },

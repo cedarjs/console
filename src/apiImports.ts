@@ -51,7 +51,12 @@ export function registerApiImports(paths: ApiPaths) {
         return nextResolve(specifier, context)
       }
 
-      const importPath = getImportPath(specifier, parentPath, paths)
+      const importUrl = specifier.startsWith('file:')
+        ? new URL(specifier)
+        : undefined
+      const importPath = importUrl
+        ? fileURLToPath(importUrl)
+        : getImportPath(specifier, parentPath, paths)
 
       if (importPath.includes('**') && path.isAbsolute(importPath)) {
         return {
@@ -68,10 +73,13 @@ export function registerApiImports(paths: ApiPaths) {
         return nextResolve(specifier, context)
       }
 
-      return {
-        url: pathToFileURL(fs.realpathSync(filePath)).href,
-        shortCircuit: true,
-      }
+      const url = pathToFileURL(fs.realpathSync(filePath))
+
+      // Node loads a file once per query, e.g. `file:///app/api/src/a.js?v=2`
+      url.search = importUrl?.search ?? ''
+      url.hash = importUrl?.hash ?? ''
+
+      return { url: url.href, shortCircuit: true }
     },
 
     load(url, context, nextLoad) {

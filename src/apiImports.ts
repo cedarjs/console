@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { parseSync } from 'oxc-parser'
 import { transformSync } from 'oxc-transform'
 import tsconfigPaths from 'tsconfig-paths'
 
@@ -111,7 +112,7 @@ function toFilePath(urlOrPath: string | undefined) {
   return urlOrPath && path.isAbsolute(urlOrPath) ? urlOrPath : undefined
 }
 
-/** Turns everything but package names into absolute paths */
+/** Turns relative, `src/` and `api/` imports into absolute paths */
 function getImportPath(specifier: string, parentPath: string, paths: ApiPaths) {
   if (/^\.{1,2}(\/|$)/.test(specifier)) {
     return path.resolve(path.dirname(parentPath), specifier)
@@ -126,7 +127,7 @@ function getImportPath(specifier: string, parentPath: string, paths: ApiPaths) {
     return path.join(paths.base, specifier)
   }
 
-  return toFilePath(specifier) ?? specifier
+  return specifier
 }
 
 function transpile(filePath: string, jobsDir: string) {
@@ -156,23 +157,61 @@ function transpile(filePath: string, jobsDir: string) {
 
 /**
  * Adds the `name` and `path` that job workers use to find a job to the job
- * definitions in a file.
- *
- * The code comes from Oxc, so its formatting is always the same. Declarations
- * start at the beginning of a line, which is how they differ from code in
- * strings.
+ * definitions that a file exports.
  */
 function addJobPaths(code: string, filePath: string, jobsDir: string) {
+  if (!code.includes('createJob')) {
+    return code
+  }
+
   const jobPath = path
     .relative(jobsDir, filePath)
     .replaceAll(path.sep, '/')
     .replace(/\.\w+$/, '')
 
-  return code.replace(
-    /^(?:export )?(?:const|let|var) ([\w$]+) = [\w$.]+\.createJob\(\{/gm,
-    (match, name) =>
-      `${match} name: ${JSON.stringify(name)}, path: ${JSON.stringify(jobPath)},`,
-  )
+  const { program } = parseSync('job.js', code)
+  let result = code
+
+  // Goes from the last job to the first, to not change the positions of the
+  // ones that are left
+  for (const statement of program.body.toReversed()) {
+    if (
+      statement.type !== 'ExportNamedDeclaration' ||
+      statement.declaration?.type !== 'VariableDeclaration'
+    ) {
+      continue
+    }
+
+    for (const {
+      id,
+      init,
+    } of statement.declaration.declarations.toReversed()) {
+      if (
+        id.type !== 'Identifier' ||
+        init?.type !== 'CallExpression' ||
+        init.callee.type !== 'MemberExpression' ||
+        init.callee.property.type !== 'Identifier' ||
+        init.callee.property.name !== 'createJob' ||
+        init.arguments[0]?.type !== 'ObjectExpression'
+      ) {
+        continue
+      }
+
+      // After the other properties, because one of them can be a spread of
+      // another job
+      const definition = init.arguments[0]
+      const lastProperty = definition.properties.at(-1)
+      const position = lastProperty?.end ?? definition.start + 1
+
+      result =
+        result.slice(0, position) +
+        (lastProperty ? ', ' : '') +
+        `name: ${JSON.stringify(id.name)}, path: ${JSON.stringify(jobPath)}` +
+        result.slice(position)
+    }
+  }
+
+  return result
 }
 
 /**
@@ -182,9 +221,13 @@ function addJobPaths(code: string, filePath: string, jobsDir: string) {
  */
 function createGlobModule(glob: string) {
   const baseDir = glob.slice(0, glob.indexOf('*'))
-  const files = fs.globSync(glob, {
-    exclude: (name) => /\.(test|scenarios|d)\./.test(name),
-  })
+  const files = fs
+    .globSync(glob)
+    .filter(
+      (file) =>
+        !/\.(test|scenarios|d)\./.test(path.basename(file)) &&
+        fs.statSync(file).isFile(),
+    )
 
   const imports = files.map(
     (file, i) =>

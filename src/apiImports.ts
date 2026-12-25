@@ -51,12 +51,8 @@ export function registerApiImports(paths: ApiPaths) {
         return nextResolve(specifier, context)
       }
 
-      const importUrl = specifier.startsWith('file:')
-        ? new URL(specifier)
-        : undefined
-      const importPath = importUrl
-        ? fileURLToPath(importUrl)
-        : getImportPath(specifier, parentPath, paths)
+      const { name, query } = splitQuery(specifier)
+      const importPath = getImportPath(name, parentPath, paths)
 
       if (importPath.includes('**') && path.isAbsolute(importPath)) {
         return {
@@ -73,13 +69,11 @@ export function registerApiImports(paths: ApiPaths) {
         return nextResolve(specifier, context)
       }
 
-      const url = pathToFileURL(fs.realpathSync(filePath))
-
-      // Node loads a file once per query, e.g. `file:///app/api/src/a.js?v=2`
-      url.search = importUrl?.search ?? ''
-      url.hash = importUrl?.hash ?? ''
-
-      return { url: url.href, shortCircuit: true }
+      return {
+        // Node loads a file once per query
+        url: new URL(query, pathToFileURL(fs.realpathSync(filePath))).href,
+        shortCircuit: true,
+      }
     },
 
     load(url, context, nextLoad) {
@@ -98,7 +92,7 @@ export function registerApiImports(paths: ApiPaths) {
       if (
         !filePath?.startsWith(apiDir + path.sep) ||
         !isAppFile(filePath) ||
-        !/\.[jt]sx?$/.test(filePath)
+        !/\.([jt]sx?|mts)$/.test(filePath)
       ) {
         return nextLoad(url, context)
       }
@@ -120,8 +114,28 @@ function toFilePath(urlOrPath: string | undefined) {
   return urlOrPath && path.isAbsolute(urlOrPath) ? urlOrPath : undefined
 }
 
-/** Turns relative, `src/` and `api/` imports into absolute paths */
+/**
+ * Splits `./thing.js?v=1` into `./thing.js` and `?v=1`. Like in Vite, a `#`
+ * starts a query too, unless it's the first character. Then it's an alias, like
+ * `#lib/thing`.
+ */
+function splitQuery(specifier: string) {
+  // A `?` in a glob matches any character
+  const index = specifier.includes('**')
+    ? -1
+    : specifier.slice(1).search(/[?#]/)
+
+  return index === -1
+    ? { name: specifier, query: '' }
+    : { name: specifier.slice(0, index + 1), query: specifier.slice(index + 1) }
+}
+
+/** Turns relative, `src/`, `api/` and `file:` imports into absolute paths */
 function getImportPath(specifier: string, parentPath: string, paths: ApiPaths) {
+  if (specifier.startsWith('file:')) {
+    return fileURLToPath(specifier)
+  }
+
   if (/^\.{1,2}(\/|$)/.test(specifier)) {
     return path.resolve(path.dirname(parentPath), specifier)
   }
@@ -143,8 +157,11 @@ function transpile(filePath: string, jobsDir: string) {
     filePath,
     fs.readFileSync(filePath, 'utf-8'),
     {
-      // Imports these in files that use them without declaring or importing them
-      inject: { gql: 'graphql-tag', context: ['@cedarjs/context', 'context'] },
+      // Imports these in files that use them without declaring or importing
+      // them. Like in Cedar, that's not supported in `.mts` files.
+      inject: filePath.endsWith('.mts')
+        ? undefined
+        : { gql: 'graphql-tag', context: ['@cedarjs/context', 'context'] },
       sourcemap: true,
     },
   )

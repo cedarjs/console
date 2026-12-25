@@ -22,10 +22,12 @@
     "prepack": "yarn build"
   },
   "dependencies": {
-    "@cedarjs/babel-config": ">=5.0.0 <8.0.0",
-    "@cedarjs/project-config": ">=5.0.0 <8.0.0",
+    "@cedarjs/project-config": ">=5.0.0",
     "dotenv": "16.6.1",
     "dotenv-defaults": "5.0.2",
+    "oxc-parser": "^0.164.0",
+    "oxc-transform": "^0.164.0",
+    "tsconfig-paths": "^4.2.0",
     "yargs-parser": "21.1.1"
   },
   "devDependencies": {
@@ -36,8 +38,7 @@
     "typescript": "7.0.2"
   },
   "peerDependencies": {
-    "@cedarjs/babel-config": ">=5.0.0 <8.0.0",
-    "@cedarjs/project-config": ">=5.0.0 <8.0.0"
+    "@cedarjs/project-config": ">=5.0.0"
   },
   "engines": {
     "node": ">=24.0.0"

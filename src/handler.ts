@@ -1,67 +1,59 @@
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
+import { setSourceMapsSupport } from 'node:module'
 import path from 'node:path'
 import repl from 'node:repl'
 import type { REPLEval, REPLServer } from 'node:repl'
+import { pathToFileURL } from 'node:url'
 
-import { registerApiSideBabelHook } from '@cedarjs/babel-config'
 import { getPaths } from '@cedarjs/project-config'
 
 import { registerApiImports } from './apiImports.ts'
 import { loadEnvFiles } from './env.ts'
 import { loadConsoleHistory, persistConsoleHistory } from './history.ts'
-import { registerTypeScriptImports } from './typescriptImports.ts'
+import { resolveApiFile } from './resolveApiFile.ts'
 
-function loadPrismaClient(
-  dbPath: string,
-  replContext: Record<string, unknown>,
-) {
-  const createdRequire = createRequire(import.meta.url)
+async function loadPrismaClient(libPath: string) {
+  const dbPath = path.join(libPath, 'db')
+  const dbFile = resolveApiFile(dbPath)
+
+  if (!dbFile) {
+    throw new Error(`Could not find ${dbPath}`)
+  }
+
   // This module comes from the user project and is untyped here; we only need
   // an indexable object to attach Prisma's inspect symbol for REPL display.
-  const { db } = createdRequire(dbPath)
+  const { db } = await import(pathToFileURL(dbFile).href)
   // workaround for Prisma issue: https://github.com/prisma/prisma/issues/18292
   db[Symbol.for('nodejs.util.inspect.custom')] = () => 'PrismaClient'
-  replContext.db = db
+
+  return db
 }
 
-export function handler(_options?: Record<string, unknown>) {
+function assertEsmApp(apiBase: string) {
+  const packageJson: { type?: string } = JSON.parse(
+    fs.readFileSync(path.join(apiBase, 'package.json'), 'utf-8'),
+  )
+
+  if (packageJson.type !== 'module') {
+    throw new Error(
+      'This version of @cedarjs/console only supports ESM apps, with ' +
+        '`"type": "module"` in api/package.json. Use @cedarjs/console@1 for ' +
+        'CommonJS apps.',
+    )
+  }
+}
+
+export async function handler(_options?: Record<string, unknown>) {
   const paths = getPaths()
+  assertEsmApp(paths.api.base)
   loadEnvFiles(paths.base)
   const consoleHistoryFile = path.join(paths.generated.base, 'console_history')
 
-  registerTypeScriptImports()
-  registerApiImports(paths.api.src)
+  registerApiImports(paths)
+  // Makes errors show the lines of the original files
+  setSourceMapsSupport(true)
 
-  // pnpm puts Cedar's Babel plugins here, instead of in the app's node_modules
-  const pnpmPath = path.join(paths.base, 'node_modules', '.pnpm')
-
-  // These are passed on to @babel/register, but aren't in Cedar's types
-  const babelRegisterOptions = {
-    // Babel looks for its plugins from here
-    cwd: fs.existsSync(pnpmPath) ? pnpmPath : paths.base,
-    root: paths.base,
-    ignore: [/[\\/]node_modules[\\/]/],
-  }
-
-  // Transpile on the fly
-  registerApiSideBabelHook({
-    ...babelRegisterOptions,
-    plugins: [
-      [
-        'babel-plugin-module-resolver',
-        {
-          alias: {
-            src: paths.api.src,
-            // Yarn and npm link the api workspace in `node_modules`, but pnpm
-            // doesn't
-            api: paths.api.base,
-          },
-        },
-        'rwjs-console-module-resolver',
-      ],
-    ],
-  })
+  const db = await loadPrismaClient(paths.api.lib)
 
   // REPL typings miss runtime `lines`/`history`, which we use for persisted
   // command history.
@@ -73,6 +65,8 @@ export function handler(_options?: Record<string, unknown>) {
     eval: REPLEval
   }
   const r = repl.start() as unknown as ReplWithHistory
+
+  r.context.db = db
 
   // always await promises.
   // source: https://github.com/nodejs/node/issues/13209#issuecomment-619526317
@@ -95,6 +89,4 @@ export function handler(_options?: Record<string, unknown>) {
 
   loadConsoleHistory(r, consoleHistoryFile)
   r.addListener('close', () => persistConsoleHistory(r, consoleHistoryFile))
-
-  loadPrismaClient(path.join(paths.api.lib, 'db'), r.context)
 }

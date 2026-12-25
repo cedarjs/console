@@ -92,7 +92,7 @@ export function registerApiImports(paths: ApiPaths) {
       if (
         !filePath?.startsWith(apiDir + path.sep) ||
         !isAppFile(filePath) ||
-        !/\.[jt]sx?$/.test(filePath)
+        !/\.([jt]sx?|mts)$/.test(filePath)
       ) {
         return nextLoad(url, context)
       }
@@ -157,8 +157,11 @@ function transpile(filePath: string, jobsDir: string) {
     filePath,
     fs.readFileSync(filePath, 'utf-8'),
     {
-      // Imports these in files that use them without declaring or importing them
-      inject: { gql: 'graphql-tag', context: ['@cedarjs/context', 'context'] },
+      // Imports these in files that use them without declaring or importing
+      // them. Like in Cedar, that's not supported in `.mts` files.
+      inject: filePath.endsWith('.mts')
+        ? undefined
+        : { gql: 'graphql-tag', context: ['@cedarjs/context', 'context'] },
       sourcemap: true,
     },
   )
